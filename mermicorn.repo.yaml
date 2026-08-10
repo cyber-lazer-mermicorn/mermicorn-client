@@ -1,0 +1,33 @@
+schema_version: "1.0"
+
+id: mermicorn-client
+display_name: Mermicorn Client
+owner: cherry
+lane: shared-services
+visibility: public
+status: stub
+
+purpose:
+  problem: Shared Python client library for Mermicorn verticals to interact with common services.
+  audience:
+    - Cherry
+    - developers building inside the Grove
+    - future collaborators
+
+shared_services:
+  boot: mermicorn-mega-boot
+  memory: mermicorn-memory
+  token_efficiency: mermicorn-token-saver
+
+privacy:
+  public:
+    - client library code
+    - API documentation
+    - usage examples
+  private:
+    - internal implementation details
+    - credentials
+
+first_proof:
+  artifact: minimal-client-with-tests
+  status: planned
