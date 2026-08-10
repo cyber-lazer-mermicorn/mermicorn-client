@@ -3,9 +3,9 @@ schema_version: "1.0"
 id: mermicorn-client
 display_name: Mermicorn Client
 owner: cherry
-lane: shared-services
+lane: core
 visibility: public
-status: stub
+status: foundation
 
 purpose:
   problem: Shared Python client library for Mermicorn verticals to interact with common services.
