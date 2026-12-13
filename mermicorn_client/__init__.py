@@ -11,6 +11,8 @@ Usage:
 import os
 import json
 import urllib.request
+import urllib.error
+from urllib.parse import urlencode, quote
 from typing import Any, Optional
 from dataclasses import dataclass
 
@@ -47,16 +49,19 @@ class MermicornClient:
         return self._request("GET", "/health")
     
     def _request(self, method: str, path: str, body: Any = None) -> dict:
-        url = self.config.api_url + path
+        url = self.config.api_url.rstrip("/") + path
         opts = {"method": method, "headers": {"Content-Type": "application/json", "X-API-Key": self.config.api_key}}
-        if body:
-            opts["body"] = json.dumps(body).encode()
+        if body is not None:
+            opts["data"] = json.dumps(body).encode()
         req = urllib.request.Request(url, **opts)
         try:
             with urllib.request.urlopen(req, timeout=self.config.timeout) as resp:
                 return json.loads(resp.read())
         except urllib.error.HTTPError as e:
-            return {"error": json.loads(e.read())}
+            try:
+                return {"error": json.loads(e.read())}
+            except (UnicodeError, ValueError):
+                return {"error": {"status": e.code, "message": "HTTP request failed"}}
         except Exception as e:
             return {"error": str(e)}
 
@@ -67,16 +72,19 @@ class _BaseClient:
         self.base = base_path
     
     def _request(self, method: str, path: str = "", body: Any = None) -> dict:
-        url = self.config.api_url + self.base + path
+        url = self.config.api_url.rstrip("/") + self.base + path
         opts = {"method": method, "headers": {"Content-Type": "application/json", "X-API-Key": self.config.api_key}}
-        if body:
-            opts["body"] = json.dumps(body).encode()
+        if body is not None:
+            opts["data"] = json.dumps(body).encode()
         req = urllib.request.Request(url, **opts)
         try:
             with urllib.request.urlopen(req, timeout=self.config.timeout) as resp:
                 return json.loads(resp.read())
         except urllib.error.HTTPError as e:
-            return {"error": json.loads(e.read())}
+            try:
+                return {"error": json.loads(e.read())}
+            except (UnicodeError, ValueError):
+                return {"error": {"status": e.code, "message": "HTTP request failed"}}
         except Exception as e:
             return {"error": str(e)}
     
@@ -137,7 +145,7 @@ class SearchClient:
         self.config = config
     
     def search(self, query: str) -> dict:
-        url = self.config.api_url + f"/api/search?q={query}"
+        url = self.config.api_url.rstrip("/") + "/api/search?" + urlencode({"q": query})
         req = urllib.request.Request(url, headers={"X-API-Key": self.config.api_key})
         try:
             with urllib.request.urlopen(req, timeout=15) as resp:
@@ -151,7 +159,7 @@ class ExportClient:
         self.config = config
     
     def json(self) -> dict:
-        url = self.config.api_url + "/api/export/json"
+        url = self.config.api_url.rstrip("/") + "/api/export/json"
         req = urllib.request.Request(url, headers={"X-API-Key": self.config.api_key})
         try:
             with urllib.request.urlopen(req, timeout=30) as resp:
@@ -160,7 +168,7 @@ class ExportClient:
             return {"error": str(e)}
     
     def csv(self, table: str) -> str:
-        url = self.config.api_url + f"/api/export/csv/{table}"
+        url = self.config.api_url.rstrip("/") + "/api/export/csv/" + quote(table, safe="")
         req = urllib.request.Request(url, headers={"X-API-Key": self.config.api_key})
         try:
             with urllib.request.urlopen(req, timeout=30) as resp:
@@ -174,7 +182,7 @@ class TeamClient:
         self.config = config
     
     def create(self, name: str) -> dict:
-        url = self.config.api_url + "/api/teams"
+        url = self.config.api_url.rstrip("/") + "/api/teams"
         req = urllib.request.Request(url, data=json.dumps({"name": name}).encode(),
                                      headers={"Content-Type": "application/json", "X-API-Key": self.config.api_key})
         try:
@@ -184,7 +192,7 @@ class TeamClient:
             return {"error": str(e)}
     
     def list(self) -> list:
-        url = self.config.api_url + "/api/teams"
+        url = self.config.api_url.rstrip("/") + "/api/teams"
         req = urllib.request.Request(url, headers={"X-API-Key": self.config.api_key})
         try:
             with urllib.request.urlopen(req, timeout=15) as resp:
@@ -198,7 +206,7 @@ class AIClient:
         self.config = config
     
     def ask(self, prompt: str, max_tokens: int = 500) -> dict:
-        url = self.config.api_url + "/api/ai/ask"
+        url = self.config.api_url.rstrip("/") + "/api/ai/ask"
         req = urllib.request.Request(url, data=json.dumps({"prompt": prompt, "max_tokens": max_tokens}).encode(),
                                      headers={"Content-Type": "application/json", "X-API-Key": self.config.api_key})
         try:

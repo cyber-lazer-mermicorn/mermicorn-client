@@ -206,8 +206,8 @@ def test_product_client_add_default_tags():
     client = ProductClient(config)
     with patch.object(client, "_request", return_value={"id": "1"}) as mock:
         client.add(name="Test", price=9.99)
-        call_body = mock.call_args[0][1][1] if mock.call_args[0][1] else mock.call_args[1].get("body", {})
-        # Tags should default to empty list
+        mock.assert_called_once_with("POST", "", {"name": "Test", "price": 9.99,
+                                                 "description": "", "tags": []})
     print("PASS: test_product_client_add_default_tags")
 
 

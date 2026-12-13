@@ -5,7 +5,7 @@ display_name: Mermicorn Client
 owner: cherry
 lane: core
 visibility: public
-status: foundation
+status: first-proof
 
 purpose:
   problem: Shared Python client library for Mermicorn verticals to interact with common services.
@@ -30,4 +30,5 @@ privacy:
 
 first_proof:
   artifact: minimal-client-with-tests
-  status: planned
+  status: tested
+  notes: Real local HTTP transport regression proof; production service binding remains open.
