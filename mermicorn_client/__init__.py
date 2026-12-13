@@ -12,9 +12,45 @@ import os
 import json
 import urllib.request
 import urllib.error
+from http.client import HTTPException
 from urllib.parse import urlencode, quote
 from typing import Any, Optional
 from dataclasses import dataclass
+
+
+class MermicornReadError(RuntimeError):
+    """Collection or export read failed; no successful empty result was observed."""
+
+    def __init__(self, operation: str, reason: str, status: int | None = None):
+        self.operation = operation
+        self.status = status
+        self.reason = reason
+        suffix = f" (HTTP {status})" if status is not None else ""
+        super().__init__(f"{operation}: {reason}{suffix}")
+
+
+def _read_bytes(req, timeout: int, operation: str) -> bytes:
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as response:
+            return response.read()
+    except urllib.error.HTTPError as error:
+        raise MermicornReadError(operation, "HTTP request failed", error.code) from None
+    except (OSError, HTTPException, ValueError):
+        raise MermicornReadError(operation, "transport failed") from None
+
+
+def _read_collection(config, path: str, resource: str, timeout: int) -> list:
+    url = config.api_url.rstrip("/") + path
+    req = urllib.request.Request(url, headers={"X-API-Key": config.api_key})
+    operation = f"list {resource}"
+    body = _read_bytes(req, timeout, operation)
+    try:
+        result = json.loads(body)
+    except (UnicodeError, ValueError):
+        raise MermicornReadError(operation, "invalid JSON response") from None
+    if not isinstance(result, dict) or "error" in result or not isinstance(result.get(resource), list):
+        raise MermicornReadError(operation, "invalid collection response")
+    return result[resource]
 
 
 @dataclass
@@ -89,7 +125,7 @@ class _BaseClient:
             return {"error": str(e)}
     
     def list(self) -> list:
-        return self._request("GET").get(self.resource, [])
+        return _read_collection(self.config, self.base, self.resource, self.config.timeout)
     
     def add(self, **kwargs) -> dict:
         return self._request("POST", "", kwargs)
@@ -170,11 +206,11 @@ class ExportClient:
     def csv(self, table: str) -> str:
         url = self.config.api_url.rstrip("/") + "/api/export/csv/" + quote(table, safe="")
         req = urllib.request.Request(url, headers={"X-API-Key": self.config.api_key})
+        body = _read_bytes(req, 30, "CSV export")
         try:
-            with urllib.request.urlopen(req, timeout=30) as resp:
-                return resp.read().decode()
-        except Exception as e:
-            return ""
+            return body.decode()
+        except UnicodeError:
+            raise MermicornReadError("CSV export", "invalid text encoding") from None
 
 
 class TeamClient:
@@ -192,13 +228,7 @@ class TeamClient:
             return {"error": str(e)}
     
     def list(self) -> list:
-        url = self.config.api_url.rstrip("/") + "/api/teams"
-        req = urllib.request.Request(url, headers={"X-API-Key": self.config.api_key})
-        try:
-            with urllib.request.urlopen(req, timeout=15) as resp:
-                return json.loads(resp.read()).get("teams", [])
-        except Exception:
-            return []
+        return _read_collection(self.config, "/api/teams", "teams", 15)
 
 
 class AIClient:
