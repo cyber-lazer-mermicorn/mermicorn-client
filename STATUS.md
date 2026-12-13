@@ -1,22 +1,23 @@
 # Status
 
-**State:** STUB  
-**Last updated:** 2026-08-09
+**State:** LOCAL HTTP TRANSPORT VERIFIED  
+**Last updated:** 2026-12-12 HST
 
-## What Exists
+The existing client implementation is no longer described as an empty scaffold. The transport repair preserves the public service methods and makes real local HTTP request bodies and encoded inputs work. The original source was verified before editing.
 
-- Package scaffold with setup.py
-- Basic directory structure
+## Evidence
 
-## What's Needed Before Pin
+- Baseline: 30 existing tests passed, but nine new real HTTP boundary tests failed.
+- Repair: nine new real HTTP tests pass; full native suite 39/39.
+- Strict APEX E0 gate: PASS, maximum complexity 10, zero dependency cycles, secret/security/stub-path findings.
+- Existing package install metadata remains; no external production write was performed.
 
-- [ ] Minimal client class implementation
-- [ ] Authentication layer
-- [ ] Integration with at least one service
-- [ ] Test suite with > 90% coverage
-- [ ] Usage documentation
-- [ ] PyPI publication
+## Before full provider readiness or portfolio promotion
 
-## Quality Gate
+- [x] Actual client implementation and local authentication-header transport
+- [x] Real HTTP boundary tests and documented first proof
+- [ ] Bind and verify each claimed production API route using its authorized service
+- [ ] Review failure reporting for existing list/CSV convenience methods and measure actual coverage
+- [ ] PyPI publication, only when authorized
 
-**Do not pin** on the profile until there is a real integration surface, tests, and a documented first proof.
+The historical Mega Boot scaffold receipt remains historical, not evidence of current production integration.
